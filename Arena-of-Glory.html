@@ -1,0 +1,1129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arena of Glory</title>
+<style>
+:root{color-scheme:dark;--bg:#16110e;--panel:#251b14;--ink:#f7ead4;--muted:#cdb79b;--gold:#f2c574;--line:#806045}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% 15%,#392a20,var(--bg) 65%);color:var(--ink);font:1rem system-ui,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:2px solid #ffe4a6;outline-offset:3px}
+[hidden]{display:none!important}
+main{max-width:460px;margin:auto;padding:14px 12px 23px}
+header{display:flex;align-items:center;justify-content:space-between;gap:9px;margin-bottom:11px}
+.brand{display:flex;gap:9px;align-items:center}
+.brandmark{display:grid;place-items:center;width:36px;height:36px;flex:none;background:#8c3425;color:#ffe6b7;border:1px solid #c26b47;border-radius:50%;font:700 24px Georgia,serif}
+h1,h2,p{margin:0}
+h1{font:700 clamp(1.35rem,5.6vw,2rem)/1 Georgia,serif}
+.location,.kicker{color:var(--gold);font-size:.69rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+.location{margin-top:5px}
+.quiet,.icon,.block,.primary,.choice,.stop{border:1px solid var(--line);background:#31231a;border-radius:8px}
+.quiet,.primary,.choice{min-height:44px;padding:8px 12px;font-weight:750}
+.quiet{flex:none;font-size:.77rem}
+.quiet:hover,.stop:hover{background:#4a3323}
+.primary{background:#ecc06f;color:#23170d;border-color:#ffda90}
+.primary:hover{background:#ffda90}
+.viewport{position:relative;isolation:isolate;width:100%;aspect-ratio:5/8;min-height:490px;overflow:hidden;border:1px solid #896549;border-radius:15px;background:#57422f;box-shadow:0 16px 48px #09060388;user-select:none}
+.viewport[data-state="duel"]{touch-action:none}
+canvas,video,.shade{position:absolute;inset:0;width:100%;height:100%}
+video{object-fit:cover}
+.shade{pointer-events:none;background:linear-gradient(#1d100bde,transparent 31%,transparent 56%,#18100bdd),radial-gradient(ellipse at center,transparent 48%,#27181046)}
+.hud{position:absolute;inset:0;pointer-events:none}
+.hud button{pointer-events:auto}
+.player,.opponent,.scoreboard,.icon,.block,.gesture,.camera-label,.callout,.stage-card{position:absolute}
+.player,.opponent{top:14px;width:28%}
+.player{left:13px}
+.opponent{right:13px;text-align:right}
+.player .kicker,.opponent .kicker{color:#fff0d6;text-shadow:0 2px 3px #20150f}
+.opponent strong{display:block;font:700 clamp(.9rem,3.9vw,1.14rem)/1.1 Georgia,serif;margin:3px 0 5px;text-shadow:0 2px 3px #221408}
+.hearts{margin:2px 0 4px;color:#ff856c;font:700 20px/1 system-ui;letter-spacing:.1em;white-space:nowrap;text-shadow:0 2px 3px #32120a}
+.hearts .empty{color:#d4a99a}
+.meter{height:7px;overflow:hidden;border:1px solid #e1b78488;border-radius:20px;background:#241512}
+.meter span{display:block;width:100%;height:100%;background:#e7b45f;transition:width .16s linear}
+.meter.enemy span{background:#e66b4e}
+.stam-label{margin-top:3px;font-size:.61rem;text-transform:uppercase;letter-spacing:.08em;color:#fff0d6;text-shadow:0 1px 3px #21150d}
+.scoreboard{top:13px;left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap;color:var(--gold)}
+.scoreboard strong{display:block;font:700 clamp(1.35rem,5.5vw,1.75rem)/1 Georgia,serif}
+.scoreboard span{font-size:.64rem;letter-spacing:.11em;text-transform:uppercase}
+.round{position:absolute;top:76px;left:50%;transform:translateX(-50%);background:#211611b5;border-radius:20px;padding:5px 10px;white-space:nowrap;font-size:.74rem}
+.icon{right:12px;top:77px;width:38px;height:38px;background:#231711c9;font-size:18px}
+.block{right:14px;bottom:24px;display:grid;place-content:center;justify-items:center;gap:4px;width:70px;aspect-ratio:1;border:2px solid #e3b568;border-radius:50%;background:#251810db;color:#ffe0a5;font-size:.69rem;font-weight:800;letter-spacing:.09em}
+.block.held{color:#251810;background:#efbf76;box-shadow:0 0 20px #efbf7680}
+.block i{display:block;width:19px;height:22px;background:currentColor;clip-path:polygon(50% 0,100% 17%,91% 67%,50% 100%,9% 67%,0 17%)}
+.gesture{bottom:32px;left:15px;max-width:calc(100% - 117px);color:#fff1d9;font-size:.83rem;font-weight:700;text-shadow:0 2px 4px #160e08}
+.camera-label{bottom:6px;left:15px;color:#ffe7c2;font-size:.6rem;letter-spacing:.08em;text-transform:uppercase}
+.callout{top:18%;left:50%;transform:translateX(-50%);width:max-content;max-width:86%;padding:6px 9px;border-radius:5px;background:#271910eb;border:1px solid #d4a369;color:#ffe3a2;text-align:center;font-size:.71rem;font-weight:850;letter-spacing:.08em;text-transform:uppercase}
+.callout[data-tone="danger"]{background:#6b261c;color:#fff0d6}
+.stage-card{inset:auto 12px 25px;max-height:calc(100% - 107px);overflow:auto;overscroll-behavior:contain;padding:13px;border:1px solid #a0784c;border-radius:12px;background:#251a13f5}
+.stage-card h2,.modal h2{font:700 clamp(1.3rem,6vw,1.8rem)/1.1 Georgia,serif}
+.stage-card h2{margin:4px 0 6px}
+.stage-card p,.modal p{line-height:1.36}
+#stage-text{color:#efdbc0;font-size:.88rem}
+.stage-actions{display:grid;gap:6px;margin-top:9px}
+.stage-actions:empty{display:none}
+.stage-card[data-mode="quiz"]{background:#f5e8cd;color:#25170e;border-color:#ffdc98}
+.stage-card[data-mode="quiz"] .kicker{color:#8b3627}
+.stage-card[data-mode="quiz"] #stage-text{color:#503626}
+.choice{color:#26170e;border-color:#73543c;background:transparent;text-align:left;font-size:.85rem}
+.choice:hover{background:#efcf99}
+.feedback{margin-top:7px;font-size:.83rem;font-weight:700}
+.feedback:empty{display:none}
+.stage-card[data-mode="reward"]{text-align:center;border-color:#e4ba6b}
+.stage-card[data-mode="reward"] h2,.stage-card[data-mode="chest"] h2{color:var(--gold)}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;background:#1b110bc4;padding:12px}
+.modal{width:100%;background:#251b15;border:1px solid #a47b52;border-radius:10px;padding:18px;text-align:center}
+.modal p{margin:9px 0 14px;color:var(--muted)}
+.overlay[data-mode="welcome"] h2{color:var(--gold)}
+.overlay[data-mode="welcome"] p{text-align:left;line-height:1.52}
+.route{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:9px 0 0}
+.stop{width:100%;min-height:44px;padding:5px;font-size:.76rem;font-weight:750}
+.stop[aria-pressed="true"]{background:#533121;border-color:#d48c56}
+.stop:disabled{cursor:default;opacity:.85}
+.stamp{color:var(--gold)}
+.route-status,.sources,.camera-status{color:var(--muted);font-size:.78rem;line-height:1.4;margin-top:7px}
+.sources a{color:var(--gold)}
+.camera-status{text-align:right}
+@media(max-width:360px){main{padding-inline:7px}.brandmark{display:none}.stage-card{inset-inline:8px}.player{left:9px}.opponent{right:9px}}
+@media(prefers-reduced-motion:reduce){.meter span{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="brand"><div class="brandmark" aria-hidden="true">A</div><div><h1>Arena of Glory</h1><p class="location">The Colosseum · Rome</p></div></div>
+  <button id="camera" class="quiet" type="button" aria-pressed="false">Use camera</button>
+</header>
+<section class="viewport" id="view" aria-label="Arena play area" data-state="ready">
+  <video id="video" muted playsinline hidden></video>
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <div class="shade"></div>
+  <div class="hud" id="hud">
+    <div class="player" id="player"><p class="kicker">Player</p><div class="hearts" id="hearts" role="img" aria-label="3 of 3 hearts"></div><div class="meter" id="stamina-meter" role="meter" aria-label="Stamina" aria-valuemin="0" aria-valuemax="100"><span id="stamina"></span></div><p class="stam-label">Stamina</p></div>
+    <div class="scoreboard"><strong id="score">0</strong><span>Score</span></div>
+    <div class="opponent" id="opponent"><p class="kicker" id="foe-role"></p><strong id="foe-name"></strong><div class="meter enemy" id="enemy-meter" role="meter" aria-label="Opponent health" aria-valuemin="0" aria-valuemax="100"><span id="health"></span></div></div>
+    <p class="round" id="round"></p>
+    <button id="pause" class="icon" type="button" aria-label="Pause duel" hidden>Ⅱ</button>
+    <button id="block" class="block" type="button" aria-label="Hold to block (Space)" hidden><i aria-hidden="true"></i>BLOCK</button>
+    <p class="gesture" id="gesture" hidden>Hold Block or Space. Release and swipe when the shield drops.</p>
+    <span class="camera-label" id="camera-label">Simulated camera</span>
+    <div class="callout" id="callout" role="status" hidden></div>
+  </div>
+  <section class="stage-card" id="stage-card" aria-labelledby="stage-title">
+    <p class="kicker" id="stage-kicker"></p>
+    <h2 id="stage-title"></h2>
+    <p id="stage-text"></p>
+    <div class="stage-actions" id="stage-actions"></div>
+    <p class="feedback" id="feedback" role="status"></p>
+  </section>
+  <div class="overlay" id="overlay" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-text">
+      <h2 id="modal-title"></h2><p id="modal-text"></p>
+      <button class="primary" id="modal-action" type="button"></button>
+      <button class="quiet" id="modal-secondary" type="button" hidden>Back to stop</button>
+    </div>
+  </div>
+</section>
+<p class="camera-status" id="camera-status" role="status" hidden></p>
+<nav id="route" class="route" aria-label="Colosseum stops">
+  <button class="stop" type="button" data-stop="equipment" aria-pressed="true">Arena floor <span class="stamp" aria-hidden="true"></span></button>
+  <button class="stop" type="button" data-stop="seating" aria-pressed="false">Seating tiers <span class="stamp" aria-hidden="true"></span></button>
+  <button class="stop" type="button" data-stop="underground" aria-pressed="false">Underground <span class="stamp" aria-hidden="true"></span></button>
+</nav>
+<p class="route-status" id="progress"></p>
+<details id="sources" class="sources"><summary>Historical sources</summary>
+<a href="https://colosseo.it/en/digital_exhibitions/gladiators-in-the-arena-between-colosseum-and-ludus-magnus/" target="_blank" rel="noopener">Gladiator equipment</a> ·
+<a href="https://colosseo.it/en/marvels/the-cavea-of-the-colosseum-and-the-belvedere-terrace/" target="_blank" rel="noopener">Seating tiers</a> ·
+<a href="https://colosseo.it/en/marvels/the-underground-levels-of-the-colosseum/" target="_blank" rel="noopener">Underground machinery</a>
+</details>
+</main>
+<script>
+'use strict';
+
+const get = id => document.getElementById(id);
+const canvas = get('scene');
+const sceneContext = canvas.getContext('2d');
+let ctx = sceneContext;
+const view = get('view');
+const block = get('block');
+const stops = [...document.querySelectorAll('.stop')];
+const lessons = {
+  equipment: {
+    place: 'Arena Floor', name: 'Marcus', role: 'Murmillo', shield: 'red',
+    intro: 'Face the shield gladiator on the arena floor.',
+    title: 'Which shield did the murmillo carry?',
+    clue: 'Think back to the shield Marcus held during the duel.',
+    choices: ['Small round shield', 'Large rectangular shield', 'No shield'],
+    correct: 1,
+    fact: 'The murmillo carried a short sword called a gladius and a large rectangular shield.',
+    reward: 'Murmillo Shield', points: 250, damage: 34, warning: 1450, opening: 2150
+  },
+  seating: {
+    place: 'Seating Tiers', name: 'Lucius', role: 'Challenger', shield: 'green',
+    intro: 'Meet Lucius beneath the rows of stone seating.',
+    title: 'Who had reserved seats nearest the arena?',
+    clue: 'Roman spectators were seated by social rank.',
+    choices: ['Equestrians', 'Senators', 'The general public'],
+    correct: 1,
+    fact: 'Senators had reserved seats nearest the arena. Equestrians sat in the section behind them.',
+    reward: 'Spectator Token', points: 350, damage: 26, warning: 1300, opening: 2000
+  },
+  underground: {
+    place: 'Underground', name: 'Cassius', role: 'Challenger', shield: 'blue',
+    intro: 'Challenge Cassius among the tunnels beneath the arena.',
+    title: 'How did workers raise lifts to the arena?',
+    clue: 'Look at the ropes above the platform in the cutaway.',
+    choices: ['Winches and pulleys', 'A stone ramp', 'A staircase'],
+    correct: 0,
+    fact: 'Workers used winches and pulleys to raise lifts to trapdoors in the arena floor.',
+    reward: 'Engineer’s Medallion', points: 500, damage: 25, warning: 1150, opening: 1850
+  }
+};
+const route = Object.keys(lessons);
+const completed = new Set();
+const pendingClaims = new Map();
+let stop = route[0];
+let state = 'ready';
+let welcomeSeen = false;
+let score = 0;
+let pointsAwarded = 0;
+let phase = 'guard';
+let phaseTime = 0;
+let hp = 3;
+let enemy = 100;
+let stamina = 100;
+let holding = false;
+let blockPointer = null;
+let cameraStream = null;
+let swipe = null;
+let trail = [];
+let trailAlpha = 0;
+let swing = 0;
+let swingDirection = 1;
+let hit = 0;
+let flash = 0;
+let messageTime = 0;
+
+function stats() {
+  const hearts = get('hearts');
+  const label = hp + ' of 3 hearts';
+  if (hearts.getAttribute('aria-label') !== label || !hearts.innerHTML) {
+    hearts.setAttribute('aria-label', label);
+    hearts.innerHTML = '♥'.repeat(hp) + '<span class="empty">' + '♡'.repeat(3 - hp) + '</span>';
+  }
+  get('stamina').style.width = stamina + '%';
+  get('health').style.width = enemy + '%';
+  get('stamina-meter').setAttribute('aria-valuenow', Math.round(stamina));
+  get('enemy-meter').setAttribute('aria-valuenow', enemy);
+}
+
+function button(label, handler, style = 'primary') {
+  const control = document.createElement('button');
+  control.type = 'button';
+  control.className = style;
+  control.textContent = label;
+  control.addEventListener('click', handler);
+  return control;
+}
+
+function renderStage(focus = false) {
+  const lesson = lessons[stop];
+  const card = get('stage-card');
+  const inDuel = state === 'duel' || state === 'paused';
+  const showCombat = state === 'ready' || inDuel || state === 'defeat';
+  view.dataset.state = state;
+  get('score').textContent = score.toLocaleString('en-US');
+  get('round').textContent = 'Round ' + (route.indexOf(stop) + 1) + ' of ' + route.length + ' · ' + lesson.place;
+  get('foe-name').textContent = lesson.name;
+  get('foe-role').textContent = lesson.role;
+  get('player').hidden = get('opponent').hidden = !showCombat;
+  for (const id of ['pause','block','gesture']) get(id).hidden = !inDuel;
+  get('progress').textContent = completed.size === route.length
+    ? 'Explorer’s Seal earned · All chests claimed'
+    : 'Chests claimed ' + completed.size + ' / ' + route.length;
+  stops.forEach(control => {
+    const key = control.dataset.stop;
+    const claimed = completed.has(key);
+    control.disabled = inDuel;
+    control.setAttribute('aria-pressed', String(key === stop));
+    control.querySelector('.stamp').textContent = claimed ? '✓' : '';
+    control.setAttribute('aria-label', lessons[key].place + (claimed ? ', chest claimed' : ''));
+  });
+  card.hidden = inDuel || state === 'defeat';
+  if (card.hidden) return;
+
+  card.dataset.mode = state;
+  const actions = get('stage-actions');
+  actions.replaceChildren();
+  const feedback = get('feedback');
+  feedback.textContent = '';
+  let kicker, title, details;
+  switch (state) {
+    case 'ready':
+      kicker = lesson.place;
+      title = 'Challenge ' + lesson.name;
+      details = lesson.intro;
+      actions.append(button(completed.has(stop) ? 'Replay duel' : 'Begin duel', startDuel));
+      break;
+    case 'quiz':
+      kicker = 'Duel won · Cultural challenge';
+      title = lesson.title;
+      details = lesson.clue;
+      lesson.choices.forEach((choice, index) => actions.append(button(choice, () => {
+        if (state !== 'quiz') return;
+        if (index !== lesson.correct) {
+          feedback.textContent = 'Try again. The clue is above.';
+          return;
+        }
+        state = 'chest';
+        pendingClaims.set(stop, state);
+        renderStage(true);
+      }, 'choice')));
+      break;
+    case 'chest':
+      kicker = 'Correct answer';
+      title = 'Treasure Unlocked';
+      details = lesson.fact;
+      actions.append(button(completed.has(stop) ? 'View reward' : 'Open chest', openChest));
+      break;
+    case 'reward': {
+      kicker = 'Victory · ' + lesson.place;
+      title = lesson.reward;
+      details = pointsAwarded
+        ? '+' + pointsAwarded + ' points · Total score ' + score.toLocaleString('en-US')
+        : 'Chest already claimed · Total score ' + score.toLocaleString('en-US');
+      const next = route.slice(route.indexOf(stop) + 1).concat(route).find(key => !completed.has(key));
+      if (next) actions.append(button('Continue to ' + lessons[next].place, () => selectStop(next, true)));
+      else feedback.textContent = 'Explorer’s Seal earned. You cleared all three Colosseum stops.';
+      actions.append(button('Fight again', startDuel, next ? 'quiet' : 'primary'));
+      break;
+    }
+  }
+  get('stage-kicker').textContent = kicker;
+  get('stage-title').textContent = title;
+  get('stage-text').textContent = details;
+  if (focus) actions.firstElementChild?.focus({preventScroll:true});
+}
+
+function openChest() {
+  if (state !== 'chest') return;
+  pointsAwarded = completed.has(stop) ? 0 : lessons[stop].points;
+  completed.add(stop);
+  pendingClaims.delete(stop);
+  score += pointsAwarded;
+  state = 'reward';
+  renderStage(true);
+}
+
+function notify(label, duration, tone = '') {
+  const callout = get('callout');
+  callout.textContent = label;
+  callout.dataset.tone = tone;
+  callout.hidden = false;
+  messageTime = duration;
+}
+
+function setHolding(value) {
+  holding = value && state === 'duel';
+  block.classList.toggle('held', holding);
+  block.setAttribute('aria-pressed', String(holding));
+}
+
+function cancelInput() {
+  swipe = null;
+  trail = [];
+  blockPointer = null;
+  setHolding(false);
+}
+
+function resetDuel() {
+  hp = 3;
+  enemy = 100;
+  stamina = 100;
+  phase = 'guard';
+  phaseTime = 1300;
+  swing = hit = flash = 0;
+  cancelInput();
+  stats();
+}
+
+function selectStop(key, focus = false) {
+  stop = key;
+  state = pendingClaims.get(key) || 'ready';
+  resetDuel();
+  get('callout').hidden = true;
+  renderStage(focus);
+}
+
+function startDuel() {
+  if (state !== 'ready' && state !== 'reward' && state !== 'defeat') return;
+  if (!welcomeSeen) {
+    showModal('Welcome to the Colosseum',
+      'In this Roman amphitheater, senators had reserved seats closest to the arena, where gladiators such as the murmillo fought with a short sword and a large rectangular shield. Beneath the sand, workers used winches and pulleys to raise lifts, bringing animals and scenery into view through trapdoors in the arena floor.',
+      'Enter the duel', () => {
+        welcomeSeen = true;
+        startDuel();
+      }, 'welcome');
+    return;
+  }
+  resetDuel();
+  state = 'duel';
+  renderStage();
+  get('pause').focus({preventScroll:true});
+  notify('Watch the shield', 1100);
+}
+
+function showModal(title, description, label, action, mode = '') {
+  const overlay = get('overlay');
+  const primary = get('modal-action');
+  const back = get('modal-secondary');
+  get('modal-title').textContent = title;
+  get('modal-text').textContent = description;
+  primary.textContent = label;
+  overlay.dataset.mode = mode;
+  overlay.hidden = false;
+  for (const id of ['hud','camera','stage-card','route','sources']) get(id).inert = true;
+  const close = callback => {
+    overlay.hidden = true;
+    for (const id of ['hud','camera','stage-card','route','sources']) get(id).inert = false;
+    callback();
+  };
+  primary.onclick = () => close(action);
+  back.hidden = false;
+  back.onclick = () => close(() => selectStop(stop, true));
+  primary.focus({preventScroll:true});
+}
+
+function pauseGame() {
+  if (state !== 'duel') return;
+  state = 'paused';
+  view.dataset.state = state;
+  cancelInput();
+  showModal('Duel paused', 'Resume when you’re ready.', 'Resume', () => {
+    state = 'duel';
+    renderStage();
+    get('pause').focus({preventScroll:true});
+  });
+}
+
+function finish(won) {
+  cancelInput();
+  if (won) swing = hit = flash = 0;
+  get('callout').hidden = true;
+  state = won ? 'quiz' : 'defeat';
+  if (won) pendingClaims.set(stop, state);
+  renderStage(won);
+  if (!won) {
+    showModal('Duel ended', 'Hold Block during the warning, then swipe when the shield drops.', 'Try again', startDuel);
+  }
+}
+
+stops.forEach(control => control.addEventListener('click', () => {
+  if (state === 'duel' || !get('overlay').hidden || control.dataset.stop === stop) return;
+  selectStop(control.dataset.stop);
+}));
+
+get('pause').addEventListener('click', pauseGame);
+block.addEventListener('pointerdown', event => {
+  if (event.button !== 0) return;
+  blockPointer = event.pointerId;
+  block.setPointerCapture(event.pointerId);
+  setHolding(true);
+});
+for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+  block.addEventListener(name, event => {
+    if (blockPointer !== event.pointerId) return;
+    blockPointer = null;
+    setHolding(false);
+  });
+}
+addEventListener('keydown', event => {
+  if (!get('overlay').hidden && event.key === 'Tab') {
+    event.preventDefault();
+    const primary = get('modal-action');
+    const back = get('modal-secondary');
+    (document.activeElement === primary ? back : primary).focus();
+    return;
+  }
+  if (event.code === 'Space' && state === 'duel') {
+    event.preventDefault();
+    setHolding(true);
+  }
+  if (event.key === 'Escape') {
+    if (state === 'paused') get('modal-action').click();
+    else pauseGame();
+  }
+});
+addEventListener('keyup', event => {
+  if (event.code === 'Space' && blockPointer === null) setHolding(false);
+});
+addEventListener('blur', () => {
+  if (state === 'duel') pauseGame();
+});
+
+function point(event) {
+  const rect = canvas.getBoundingClientRect();
+  return [(event.clientX - rect.left) / rect.width, (event.clientY - rect.top) / rect.height];
+}
+
+view.addEventListener('pointerdown', event => {
+  if (state !== 'duel' || swipe || event.button !== 0 || event.target.closest('button')) return;
+  const position = point(event);
+  swipe = { id: event.pointerId, start: position, last: position, crossed: false };
+  trail = [position];
+  trailAlpha = 1;
+  view.setPointerCapture(event.pointerId);
+});
+
+function sampleSwipe(position) {
+  const previous = swipe.last;
+  const layout = sceneLayout();
+  const xLimit = 122 * layout.scale / layout.width;
+  const low = (layout.feet - 338 * layout.scale) / layout.height;
+  const high = (layout.feet - 56 * layout.scale) / layout.height;
+  const steps = Math.max(1, Math.ceil(Math.hypot(position[0] - previous[0], position[1] - previous[1]) * 55));
+  for (let step = 0; step <= steps && !swipe.crossed; step++) {
+    const x = previous[0] + (position[0] - previous[0]) * step / steps;
+    const y = previous[1] + (position[1] - previous[1]) * step / steps;
+    swipe.crossed = Math.abs(x - .5) <= xLimit && y >= low && y <= high;
+  }
+  swipe.last = position;
+  trail.push(position);
+  if (trail.length > 25) trail.shift();
+}
+
+view.addEventListener('pointermove', event => {
+  if (swipe?.id === event.pointerId) sampleSwipe(point(event));
+});
+view.addEventListener('pointerup', event => {
+  if (swipe?.id !== event.pointerId) return;
+  const end = point(event);
+  sampleSwipe(end);
+  const [x, y] = swipe.start;
+  const box = canvas.getBoundingClientRect();
+  const distance = Math.hypot((end[0] - x) * box.width, (end[1] - y) * box.height);
+  const crossed = swipe.crossed;
+  swipe = null;
+  if (state !== 'duel' || distance < 40) return;
+  if (holding) { notify('Release block to swipe', 740); return; }
+  if (!crossed) { notify('Swipe across the gladiator', 850); return; }
+  if (stamina < 22) { notify('Recovering stamina', 800); return; }
+  if (swing > 0.3) return;
+  swing = 1;
+  swingDirection = end[0] >= x ? 1 : -1;
+  stamina -= 22;
+  if (phase === 'opening') {
+    enemy = Math.max(0, enemy - lessons[stop].damage);
+    hit = 1;
+    notify('Hit!', 790);
+    if (enemy === 0) finish(true);
+    else {
+      phase = 'guard';
+      phaseTime = 1400;
+    }
+  } else {
+    notify(phase === 'windup' ? 'Incoming! Hold Block' : 'Shield deflected', 820, phase === 'windup' ? 'danger' : '');
+  }
+  stats();
+});
+for (const name of ['pointercancel', 'lostpointercapture']) {
+  view.addEventListener(name, event => {
+    if (swipe?.id === event.pointerId) swipe = null;
+  });
+}
+
+function tickDuel(dt) {
+  stamina = Math.min(100, stamina + (holding ? 0.006 : 0.027) * dt);
+  phaseTime -= dt;
+  if (phaseTime <= 0) {
+    if (phase === 'guard') {
+      phase = 'windup';
+      phaseTime = lessons[stop].warning;
+      notify('Incoming! Hold Block', phaseTime, 'danger');
+    } else if (phase === 'windup') {
+      phase = 'opening';
+      phaseTime = lessons[stop].opening;
+      if (holding) {
+        stamina = Math.max(0, stamina - 10);
+        notify('Blocked! Release and swipe', phaseTime);
+      } else {
+        hp -= 1;
+        flash = 1;
+        notify('Shield down! Swipe now', phaseTime, 'danger');
+        if (hp === 0) finish(false);
+      }
+    } else {
+      phase = 'guard';
+      phaseTime = 1300;
+      notify('Shield up', 850);
+    }
+  }
+  stats();
+}
+
+const video = get('video');
+const cameraButton = get('camera');
+
+function stopCamera() {
+  cameraStream?.getTracks().forEach(track => track.stop());
+  cameraStream = null;
+  video.srcObject = null;
+  video.hidden = true;
+  cameraButton.textContent = 'Use camera';
+  cameraButton.setAttribute('aria-pressed', 'false');
+  get('camera-label').textContent = 'Simulated camera';
+}
+
+cameraButton.addEventListener('click', async () => {
+  const status = get('camera-status');
+  status.hidden = true;
+  if (cameraStream) { stopCamera(); return; }
+  cameraButton.disabled = true;
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error('Camera unavailable');
+    cameraStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' } }, audio: false
+    });
+    video.srcObject = cameraStream;
+    await video.play();
+    video.hidden = false;
+    cameraButton.textContent = 'Use arena backdrop';
+    cameraButton.setAttribute('aria-pressed', 'true');
+    get('camera-label').textContent = 'Live camera · screen overlay';
+    cameraStream.getVideoTracks()[0].addEventListener('ended', stopCamera, { once: true });
+  } catch {
+    stopCamera();
+    status.textContent = 'Camera unavailable. The simulated arena is ready to use.';
+    status.hidden = false;
+  } finally {
+    cameraButton.disabled = false;
+  }
+});
+addEventListener('pagehide', stopCamera);
+
+function polygon(points, color, outline, width = 1) {
+  ctx.beginPath();
+  points.forEach(([x, y], index) => index ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
+  if (outline) {
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = width;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+  }
+}
+
+function ellipse(x, y, width, height, color) {
+  ctx.beginPath();
+  ctx.ellipse(x, y, width, height, 0, 0, Math.PI * 2);
+  ctx.fillStyle = color;
+  ctx.fill();
+}
+
+function line(points, color, width) {
+  ctx.beginPath();
+  points.forEach(([x, y], index) => index ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+}
+
+function seededRandom(seed) {
+  return () => {
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+}
+
+function gradient(y1, y2, top, bottom) {
+  const fill = ctx.createLinearGradient(0, y1, 0, y2);
+  fill.addColorStop(0, top);
+  fill.addColorStop(1, bottom);
+  return fill;
+}
+
+function arch(x, y, w, h, color) {
+  ctx.beginPath();
+  ctx.moveTo(x, y + h);
+  ctx.lineTo(x, y + w * .48);
+  ctx.ellipse(x + w / 2, y + w * .48, w / 2, w * .48, 0, Math.PI, Math.PI * 2);
+  ctx.lineTo(x + w, y + h);
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
+}
+
+function drawArena() {
+  ctx.fillStyle = gradient(0, 380, '#9c6d4e', '#f7c998');
+  ctx.fillRect(0, 0, 1200, 560);
+  const glow = ctx.createRadialGradient(355, 100, 0, 355, 100, 440);
+  glow.addColorStop(0, '#ffe4b99c');
+  glow.addColorStop(1, '#ffdfab00');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, 1200, 380);
+  const random = seededRandom(347);
+  for (let i = 0; i < 34; i++) {
+    const x = random() * 1300;
+    const y = 34 + random() * 150;
+    polygon([[x,y],[x+20,y-7],[x+64,y-5],[x+111+random()*120,y+1],[x+37,y+4]], '#ffe7b51c');
+  }
+
+  for (let i = 0; i < 19; i++) {
+    const x = i * 72 - 48;
+    const distance = Math.abs(i - 9) / 9;
+    const y = 164 - distance ** 1.7 * 89 + Math.sin(i * 1.2) * 5;
+    const w = 74;
+    const base = 339 + distance * 42;
+    const damaged = (i > 5 && i < 11) || i === 15;
+    polygon([[x,y+12],[x+14,y],[x+37,y+3],[x+50,y-4],[x+w,y+8],[x+w,base],[x,base]], i % 2 ? '#a47a57' : '#b28861');
+    polygon([[x,y+12],[x+14,y],[x+16,base],[x,base]], '#ddae77');
+    if (!damaged) {
+      arch(x+14,y+16,45,67,'#755039');
+      arch(x+20,y+21,33,62,gradient(y+16,y+81,'#68442f','#b08053'));
+      line([[x+15,y+36],[x+15,y+81]], '#c79b6c', 3);
+    } else {
+      polygon([[x+18,y+17],[x+34,y+10],[x+49,y+21],[x+57,y+55],[x+55,y+82],[x+18,y+82]], '#896345');
+    }
+    const lower = y+90;
+    arch(x+8,lower,56,base-lower,'#ce9c6c');
+    arch(x+15,lower+6,44,base-lower-6,gradient(lower,base,'#3e2c22','#8a6345'));
+    polygon([[x+53,lower+25],[x+59,lower+27],[x+59,base],[x+41,base]], '#6d4a34');
+    line([[x,y+85],[x+w,y+85]], '#d3a77b', 3);
+    for (let j=0;j<12;j++) {
+      const bx=x+random()*67;
+      const by=y+5+random()*(base-y-8);
+      if ((bx-x<14 || bx-x>59 || Math.abs(by-y-85)<8)) {
+        line([[bx,by],[Math.min(x+72,bx+5+random()*12),by-.8]], '#553b2b55', 1);
+      }
+    }
+  }
+
+  const tiers = stop === 'seating';
+  for (let step = 0; step < 4; step++) {
+    const y = 300 + step * 15;
+    ctx.beginPath();
+    ctx.moveTo(0, y + 43 + step * 8);
+    ctx.quadraticCurveTo(600, y - 13, 1200, y+43 + step * 8);
+    ctx.lineTo(1200, 474);
+    ctx.lineTo(0, 474);
+    ctx.fillStyle = tiers && step === 3 ? '#d7a459' : ['#6d4e39','#896748','#715136','#a27951'][step];
+    ctx.fill();
+    ctx.strokeStyle = tiers && step === 3 ? '#ffe19a' : '#c9a17a';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  }
+
+  ctx.beginPath();
+  ctx.moveTo(0,422);
+  ctx.quadraticCurveTo(600,320,1200,422);
+  ctx.lineTo(1200,560);
+  ctx.lineTo(0,560);
+  ctx.closePath();
+  ctx.fillStyle = gradient(365,560,'#be9467','#95704d');
+  ctx.fill();
+  for (let i=0;i<225;i++) {
+    const x = random() * 1200;
+    const y = 376 + random() * 190;
+    if (y < 370 + 52 * ((x - 600) / 600) ** 2) continue;
+    const size = 1 + random() * 12 * y / 560;
+    line([[x,y],[x+size,y+.4]], i%3 ? '#67483142' : '#fdd8a45c', .7+random()*1.4);
+  }
+
+  for (const [x, y] of [[155,322],[1016,322]]) {
+    line([[x,y-71],[x,y+91]], '#452b1a', 4);
+    line([[x-24,y-64],[x+23,y-64]], '#d8a85b', 3);
+    polygon([[x-18,y-61],[x+19,y-61],[x+16,y+1],[x,y-8],[x-17,y+1]], '#782e20', '#ad5e3a');
+    line([[x,y-52],[x,y-18]], '#d8a85b', 2);
+    line([[x-10,y-42],[x+10,y-42]], '#d8a85b', 2);
+    ellipse(x,y-72,4,5,'#f3c875');
+  }
+}
+
+function drawUnderground() {
+  ctx.fillStyle = gradient(0,560,'#805d45','#2c201b');
+  ctx.fillRect(0,0,1200,560);
+  const random = seededRandom(712);
+  for (let row = 0; row < 11; row++) {
+    for (let col = -1; col < 13; col++) {
+      const x = col * 110 + (row % 2) * 52;
+      const y = row * 53;
+      const light = 55 + Math.round(random() * 38);
+      polygon([[x,y+1],[x+106,y],[x+108,y+48],[x+2,y+51]], 'rgb('+(light+19)+','+light+','+(light-12)+')','#30231b');
+    }
+  }
+  for (const x of [70, 820]) arch(x,150,310,337,gradient(150,487,'#301e17','#503a2a'));
+  polygon([[0,462],[600,420],[1200,462],[1200,560],[0,560]], gradient(420,560,'#74583f','#362419'));
+  const glow = ctx.createRadialGradient(600,255,10,600,255,270);
+  glow.addColorStop(0,'#ffc07849'); glow.addColorStop(1,'#ffc07800');
+  ctx.fillStyle = glow;
+  ctx.fillRect(280,0,640,560);
+}
+
+function drawLift(time) {
+  const y = 35 + Math.sin(time / 1500) * 40;
+  const gold = '#eeba70';
+  line([[-117,151],[-117,-148],[117,-148],[117,151]], '#442b1c', 17);
+  line([[-124,151],[-124,-154],[110,-154],[110,151]], '#a77c53', 5);
+  for (const x of [-79, 79]) {
+    ellipse(x,-141,18,18,'#724b2c');
+    ellipse(x,-141,12,12,gold);
+    ellipse(x,-141,5,5,'#5a3622');
+    line([[x,-128],[x,y-8]], '#f2c688', 3);
+  }
+  polygon([[-111,y],[76,y],[113,y-19],[-80,y-19]], '#be8955','#edbd7f',2);
+  polygon([[-111,y],[-110,y+17],[76,y+17],[113,y-3],[113,y-19],[76,y]], '#825437','#d99c60',2);
+  for (let i = 0; i < 5; i++) {
+    const x = -82 + i * 36;
+    line([[x,y-2],[x+31,y-17]], '#754b2e', 2);
+  }
+  ctx.textAlign = 'center';
+  ctx.font = '700 17px system-ui';
+  ctx.fillStyle = '#ffe0a7';
+  ctx.fillText('ARENA FLOOR', 0, -178);
+  ctx.fillText('LIFT PLATFORM', 0, 145);
+}
+
+function swordBlade(length, width) {
+  const edge = '#241b15';
+  polygon([[-width,0],[-width*.83,-length*.78],[0,-length],[width*.87,-length*.78],[width,0]], '#bdb7a4',edge,2);
+  polygon([[0,-length],[width*.87,-length*.78],[width,0],[0,0]], '#75776c');
+  polygon([[-width,0],[-width*.83,-length*.78],[0,-length],[-width*.27,-length*.65],[-width*.38,0]], '#faeacf');
+  line([[0,-length*.79],[0,-4]], '#e0d5ba', 1.3);
+  polygon([[-width*1.35,0],[width*1.35,0],[width*1.22,9],[-width*1.22,9]], '#aa753e',edge,2);
+  line([[-width*1.12,2],[width*1.12,2]], '#f3c875', 2);
+  polygon([[-width*.53,10],[width*.53,10],[width*.42,36],[-width*.43,36]], '#65412e',edge,2);
+  ellipse(0,36,width*.68,4,'#bf9458');
+}
+
+function shield(style = 'red') {
+  const edge = '#322018';
+  if (style !== 'red') {
+    const green = style === 'green';
+    const rim = green ? '#d9b06b' : '#c4b994';
+    const face = green ? '#4a5837' : '#374b64';
+    const shape = green
+      ? [[-64,-30],[-47,-60],[-12,-72],[27,-58],[56,-30],[64,4],[49,46],[19,67],[-20,67],[-52,43],[-67,11]]
+      : [[-46,-79],[43,-75],[57,-50],[51,46],[7,81],[-48,49],[-57,-56]];
+    polygon(shape,rim,edge,3);
+    ctx.save();
+    ctx.scale(.87,.88);
+    polygon(shape,face,edge,2);
+    ctx.restore();
+    for (const sign of [-1,1]) {
+      polygon([[sign*12,4],[sign*35,-27],[sign*21,2],[sign*39,28],[sign*18,18]],rim);
+    }
+    ellipse(0,0,17,19,edge);
+    ellipse(-2,-2,12,13,rim);
+    ellipse(-5,-6,5,6,'#ffe3a8');
+    return;
+  }
+  polygon([[-57,-81],[-33,-93],[41,-82],[55,-69],[46,75],[28,94],[-46,79],[-61,62]], '#dca461', edge, 3);
+  polygon([[-48,-76],[-29,-85],[33,-74],[46,-64],[38,69],[25,83],[-40,70],[-53,58]], '#903d2b', '#44241a', 2);
+  polygon([[2,-79],[33,-74],[46,-64],[38,69],[25,83],[11,79]], '#5c2824');
+  line([[-46,-71],[-48,56],[-37,66]], '#ffdc91', 2);
+  line([[-36,-66],[-26,-71],[18,-64],[33,-57]], '#c27146', 2);
+  for (const sign of [-1,1]) {
+    polygon([[sign*8,-10],[sign*32,-46],[sign*24,-21],[sign*35,-23],[sign*21,-4],[sign*32,0],[sign*6,12]], '#dfaf67');
+    polygon([[sign*6,8],[sign*25,26],[sign*12,28],[sign*23,54],[sign*5,36]], '#b77e49');
+  }
+  polygon([[-12,-15],[8,-16],[19,-5],[15,13],[2,22],[-15,12],[-21,-3]], '#45271e', '#da9f5b', 2);
+  polygon([[-14,-3],[-5,-12],[8,-11],[15,0],[8,12],[-4,16],[-14,8]], '#b18453');
+  polygon([[-14,-3],[-5,-12],[8,-11],[-3,4],[-14,8]], '#f1c884');
+  for (const [x,y] of [[-46,-68],[37,-65],[-46,55],[33,66]]) ellipse(x,y,2.8,2.8,'#e8b575');
+}
+
+function gladiator(time) {
+  const moving = state === 'duel' || state === 'paused';
+  const windup = moving && phase === 'windup';
+  const open = moving && phase === 'opening';
+  const lesson = lessons[stop];
+  const lunge = open ? Math.max(0, (phaseTime - lesson.opening + 230) / 230) : 0;
+  const bob = Math.sin(time / 330) * 1.65;
+  const edge = '#39271e';
+  const skin = '#b77950', shade = '#805137', light = '#d89d66';
+  const metal = '#9c7954', gold = '#e2b97c';
+  const leather = '#553424';
+  ellipse(8,-2,112+lunge*15,18,'#39241861');
+  ctx.save();
+  ctx.translate(hit*9, bob - lunge * 7);
+  ctx.scale(1+lunge*.08,1+lunge*.05);
+  polygon([[-35,-130],[-9,-114],[-35,-64],[-43,-24],[-58,-9],[-81,-11],[-70,-29],[-66,-85]], skin,edge,2);
+  polygon([[16,-130],[49,-137],[67,-69],[83,-22],[92,-10],[69,-3],[61,-24],[45,-49],[22,-80]], skin,edge,2);
+  polygon([[-59,-104],[-39,-106],[-40,-80],[-51,-43],[-64,-31],[-69,-51]], shade);
+  polygon([[39,-89],[62,-84],[76,-37],[67,-25],[52,-42]], '#775038',edge);
+  polygon([[48,-78],[61,-73],[71,-41],[67,-33],[55,-44]], metal,'#c79a64',2);
+  line([[53,-75],[63,-45],[68,-40]], gold,2);
+  for (const y of [-34,-27,-20]) {
+    line([[-67,y],[-45,y-4]], leather,3);
+    line([[61,y-4],[77,y-2]], leather,3);
+  }
+  polygon([[-56,-28],[-45,-20],[-49,-8],[-66,0],[-89,-3],[-89,-10],[-72,-18]], '#906342',edge,2);
+  polygon([[68,-25],[78,-24],[86,-11],[99,-6],[95,3],[73,6],[63,-2]], '#9f6c45',edge,2);
+  line([[-84,-9],[-71,-8],[-53,-17]], '#d5a06a',2);
+  line([[69,-11],[78,-4],[92,-4]], '#d5a06a',2);
+
+  polygon([[-42,-183],[36,-183],[64,-121],[21,-106],[-21,-109],[-57,-123]], '#7b3128',edge,2);
+  for (let i=0;i<7;i++) {
+    const x = -41+i*12;
+    const end = x*1.4+4;
+    polygon([[x,-180],[x+11,-181],[end+13,-116-Math.abs(i-3)*2],[end,-113-Math.abs(i-3)*2]], i%2 ? '#aa5c3f' : '#8c4432', '#592a24');
+    ellipse(end+7,-122-Math.abs(i-3)*2,2,2,gold);
+  }
+
+  ctx.save();
+  ctx.translate(-44,-250);
+  ctx.rotate(windup ? .78 : lunge * -.45 - .10);
+  polygon([[0,-8],[-26,-13],[-44,10],[-51,38],[-74,64],[-68,78],[-49,80],[-26,54],[-9,30],[8,16]], skin,edge,2);
+  polygon([[-29,-10],[-15,-2],[-23,23],[-43,34],[-54,30],[-47,10]], metal,edge,2);
+  for (let i=0;i<5;i++) {
+    const x = -52-i*4;
+    const y = 35+i*6;
+    polygon([[x,y],[x+21,y+9],[x+17,y+16],[x-3,y+7]], i%2 ? metal : '#b58b59',edge);
+    line([[x+1,y+1],[x+18,y+9]], gold,1);
+  }
+  ctx.save();
+  ctx.translate(-71,68);
+  ctx.rotate(-.58);
+  swordBlade(97,7);
+  polygon([[-7,5],[7,7],[10,10],[8,20],[-5,24],[-11,16]], light,edge);
+  ctx.restore();
+  ctx.restore();
+
+  polygon([[-47,-250],[-22,-265],[25,-264],[54,-245],[49,-213],[37,-199],[34,-174],[-38,-174],[-39,-198],[-49,-222]], skin,edge,2);
+  polygon([[-39,-244],[-21,-256],[-2,-250],[-6,-231],[-29,-225],[-44,-231]], light);
+  polygon([[3,-250],[24,-257],[46,-242],[45,-231],[24,-225],[6,-232]], '#c3895a');
+  polygon([[-7,-231],[5,-232],[8,-198],[22,-184],[-17,-184],[-8,-201]], '#925d40');
+  polygon([[40,-237],[51,-234],[48,-211],[36,-194],[38,-216]], shade);
+  polygon([[-40,-250],[-28,-253],[30,-193],[26,-182],[17,-185]], '#623a28',edge,1.5);
+  line([[-36,-249],[24,-189]], '#c9945c',2);
+  polygon([[-40,-185],[16,-185],[41,-190],[42,-176],[17,-169],[-42,-172]], leather,edge,2);
+  polygon([[-6,-184],[12,-184],[13,-172],[-7,-172]], '#c79758',edge);
+  ellipse(3,-178,4,3,'#f1c477');
+
+  ctx.save();
+  ctx.translate(open ? 83 : windup ? 65 : 53,-204+(open ? 31 : 0));
+  ctx.rotate(open ? -.30 : .13);
+  polygon([[-33,-29],[-15,-42],[16,-34],[30,-16],[27,14],[8,29],[-12,19]], shade,edge,2);
+  shield(lesson.shield);
+  ctx.restore();
+
+  polygon([[-39,-272],[-29,-310],[-10,-325],[16,-324],[32,-309],[43,-274],[26,-259],[-18,-254]], metal,edge,2.5);
+  polygon([[-29,-280],[-22,-304],[-8,-318],[2,-313],[-4,-281]], '#d8a969');
+  polygon([[6,-320],[17,-321],[32,-307],[42,-280],[24,-283]], '#735039');
+  const crest = {red:['#833528','#d9784d'],green:['#4a5837','#83925c'],blue:['#374b64','#7793aa']}[lesson.shield];
+  polygon([[-18,-316],[-14,-335],[-5,-348],[13,-346],[27,-332],[15,-330],[5,-337],[-5,-324],[-10,-316]], crest[0],edge,2);
+  polygon([[-13,-333],[-4,-345],[12,-344],[22,-336],[2,-338]], crest[1]);
+  polygon([[-49,-278],[-24,-289],[14,-292],[42,-282],[53,-273],[40,-267],[-32,-265],[-53,-270]], '#c49a65',edge,2);
+  line([[-47,-274],[-24,-284],[16,-287],[43,-277]], '#f5cd90',2.3);
+  polygon([[-27,-272],[-12,-280],[20,-279],[34,-269],[22,-242],[6,-228],[-11,-234],[-24,-252]], '#7b624d',edge,2);
+  polygon([[-24,-267],[-11,-276],[20,-275],[6,-232],[-10,-238]], '#b49367');
+  line([[3,-275],[4,-244],[6,-232]], '#d9b17b',2);
+  for (let row=0;row<4;row++) {
+    for (let col=0;col<6;col++) {
+      if (row===3 && (col===0 || col===5)) continue;
+      ellipse(-16+col*8,-266+row*7,1.8,2.5,'#352922');
+    }
+  }
+  ctx.restore();
+}
+
+function firstPerson(layout, time) {
+  const {width,height} = layout;
+  const size = Math.min(height / 590, width / 480);
+  ctx.save();
+  ctx.translate(width * .89 - swing * width * .20, height * .83);
+  ctx.scale(size,size);
+  ctx.rotate(-.62 + Math.sin(time/500)*.018 + swing * 1.34 * swingDirection);
+  polygon([[-19,-19],[16,-19],[39,149],[-35,149],[-31,48]], '#764831','#2f2119',3);
+  polygon([[-19,-11],[-6,-4],[3,131],[-29,143],[-28,43]], '#b4774c');
+  polygon([[-34,49],[25,43],[36,83],[-34,93]], '#694332','#ae8053',2);
+  line([[-32,54],[25,47]], '#dcad6b',3);
+  for (let i=0;i<3;i++) ellipse(-19+i*16,66-i*2,4.6,4.6,'#c2965e');
+  ctx.save();
+  ctx.translate(0,-18);
+  swordBlade(181,18);
+  polygon([[-16,8],[-5,7],[1,13],[17,13],[23,22],[19,40],[6,47],[-14,39],[-23,29],[-22,17]], '#c08a58','#422a20',2);
+  line([[-17,20],[-7,24],[8,25]], '#e8ad76',2);
+  line([[-18,28],[-8,31],[8,32]], '#815235',2);
+  ctx.restore();
+  ctx.restore();
+  if (holding) {
+    ctx.save();
+    ctx.translate(width*.32,height*.84);
+    ctx.scale(size*1.65,size*1.65);
+    ctx.rotate(-.15);
+    shield();
+    ctx.restore();
+  }
+}
+
+function drawChest(open) {
+  const gold = '#e7ad52';
+  const wood = '#8b512c';
+  const glow = ctx.createRadialGradient(0,-12,18,0,-12,132);
+  glow.addColorStop(0,open ? '#ffe1a799' : '#ffbe5a65');
+  glow.addColorStop(1,'#ffbe5a00');
+  ctx.fillStyle = glow;
+  ctx.fillRect(-132,-145,264,264);
+  ellipse(0,53,94,15,'#21130f85');
+
+  if (open) {
+    polygon([[-83,-24],[-70,-69],[65,-69],[83,-24]], '#4c291b', gold, 4);
+    const coins = [[-57,-25],[-35,-20],[-20,-31],[2,-21],[20,-28],[41,-23],[56,-34],[63,-19]];
+    for (const [x,y] of coins) {
+      ellipse(x,y,11,8,'#edb451');
+      ellipse(x,y-2,8,5,'#ffdf8c');
+    }
+    for (const [x,y] of [[-40,-90],[8,-111],[53,-87]]) {
+      line([[x-5,y],[x+5,y]], '#ffd787', 2);
+      line([[x,y-6],[x,y+6]], '#ffd787', 2);
+    }
+  } else {
+    ctx.beginPath();
+    ctx.moveTo(-83,-18);
+    ctx.quadraticCurveTo(-78,-63,0,-65);
+    ctx.quadraticCurveTo(78,-63,83,-18);
+    ctx.closePath();
+    ctx.fillStyle = '#a66434';
+    ctx.fill();
+    ctx.strokeStyle = gold;
+    ctx.lineWidth = 4;
+    ctx.stroke();
+  }
+  polygon([[-83,-18],[83,-18],[82,45],[75,51],[-76,51],[-83,44]],wood,gold,4);
+  polygon([[-78,18],[78,18],[77,43],[-78,43]], '#724225');
+  line([[-64,-14],[-64,46]],gold,3);
+  line([[64,-14],[64,46]],gold,3);
+  polygon([[-10,-18],[10,-18],[10,11],[0,16],[-10,11]],'#ecc16b','#f9dc96',2);
+  ellipse(0,0,3,4,'#684321');
+}
+
+const backdrop = document.createElement('canvas');
+backdrop.width = 1200;
+backdrop.height = 560;
+let drawnStop = '';
+
+function sceneLayout() {
+  const width = canvas.clientWidth;
+  const height = canvas.clientHeight;
+  const scale = Math.min(height / 590, width / 418);
+  return {width,height,scale,feet:height * .76};
+}
+
+function paint(time) {
+  const layout = sceneLayout();
+  const {width,height,scale,feet} = layout;
+  if (!width || !height) return;
+  const density = Math.min(devicePixelRatio || 1, 2);
+  const pixelsX = Math.round(width*density);
+  const pixelsY = Math.round(height*density);
+  if (canvas.width !== pixelsX || canvas.height !== pixelsY) {
+    canvas.width = pixelsX;
+    canvas.height = pixelsY;
+  }
+  ctx.setTransform(density,0,0,density,0,0);
+  ctx.clearRect(0,0,width,height);
+  const useBackdrop = !cameraStream || video.hidden;
+  if (useBackdrop && drawnStop !== stop) {
+    // Cache the architecture so each animation frame only draws the moving overlays.
+    ctx = backdrop.getContext('2d');
+    ctx.clearRect(0,0,1200,560);
+    if (stop === 'underground') drawUnderground();
+    else drawArena();
+    ctx = sceneContext;
+    drawnStop = stop;
+  }
+  if (useBackdrop) {
+    const sourceWidth = Math.min(1200, 940 * width / height);
+    const center = stop === 'seating' ? 805 : 600;
+    const left = Math.max(0, Math.min(1200 - sourceWidth, center - sourceWidth / 2));
+    ctx.drawImage(backdrop,left,0,sourceWidth,560,0,0,width,height);
+  }
+  if (state === 'ready' || state === 'duel' || state === 'paused' || state === 'defeat') {
+    ctx.save();
+    ctx.translate(width*.5,feet);
+    ctx.scale(scale,scale);
+    gladiator(time);
+    ctx.restore();
+    firstPerson(layout,time);
+  } else if (state === 'chest' || state === 'reward') {
+    ctx.save();
+    ctx.translate(width*.5,height*.46);
+    ctx.scale(scale*1.12,scale*1.12);
+    drawChest(state === 'reward');
+    ctx.restore();
+  } else if (state === 'quiz') {
+    ctx.save();
+    ctx.translate(width*.5,height*.40);
+    ctx.scale(scale*.72,scale*.72);
+    if (stop === 'underground') drawLift(time);
+    else if (stop === 'equipment') shield();
+    else {
+      ctx.shadowColor = '#271709';
+      ctx.shadowBlur = 7;
+      line([[-143,61],[-96,61],[-67,38],[67,38],[96,61],[143,61]],'#ffd78b',2);
+      ctx.textAlign = 'center';
+      ctx.font = '700 20px system-ui';
+      ctx.fillStyle = '#ffe4ab';
+      ctx.fillText('LOWER SEATING TIER',0,23);
+    }
+    ctx.restore();
+  }
+
+  if (trail.length > 1 && trailAlpha > 0) {
+    const pixels = trail.map(([x,y]) => [x*width,y*height]);
+    ctx.save();
+    ctx.globalAlpha = trailAlpha;
+    ctx.shadowBlur = 13;
+    ctx.shadowColor = '#eea549';
+    line(pixels,'#d89042',7);
+    line(pixels,'#fff2c6',2.4);
+    ctx.restore();
+  }
+  if (hit > 0) {
+    ctx.save();
+    ctx.globalAlpha = hit;
+    for (let i = 0; i < 7; i++) {
+      const angle = i * Math.PI * 2 / 7;
+      const x = width*.50, y = feet-232*scale;
+      const ray = 48+(1-hit)*90;
+      line([[x+Math.cos(angle)*ray*.62,y+Math.sin(angle)*ray*.62],
+        [x+Math.cos(angle)*ray,y+Math.sin(angle)*ray]],'#ffe3a4',2);
+    }
+    ctx.restore();
+  }
+  if (flash > 0) {
+    ctx.fillStyle = 'rgba(165,43,24,' + flash*.37 + ')';
+    ctx.fillRect(0,0,width,height);
+  }
+}
+
+let last = performance.now();
+let animationTime = 0;
+function frame(now) {
+  const dt = Math.min(now-last, 50);
+  last = now;
+  if (state !== 'paused') {
+    animationTime += dt;
+    if (messageTime > 0 && (messageTime -= dt) <= 0) get('callout').hidden = true;
+    swing = Math.max(0,swing-dt/410);
+    hit = Math.max(0,hit-dt/430);
+    flash = Math.max(0,flash-dt/430);
+    if (!swipe) trailAlpha = Math.max(0,trailAlpha-dt/400);
+    if (state === 'duel') tickDuel(dt);
+  }
+  paint(animationTime);
+  requestAnimationFrame(frame);
+}
+
+stats();
+renderStage();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
